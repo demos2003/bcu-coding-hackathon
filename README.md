@@ -10,6 +10,8 @@ A live monitoring website for a small care home. It reads the device feed and sh
 - Next.js 15, React 19, TypeScript, Supabase (Postgres), Netlify, Vitest, driver.js
 
 ## How it works
+Staff can download the event log and alert history as CSV or JSON from the Activity monitor.
+
 `/api/ingest` (open endpoint registered with the competition) stores every message in Supabase. `core/` holds the pure rules (`rules.ts`, `medication.ts`, `devices.ts`) and message validation (`messages.ts`). `/api/state` reads recent messages, runs the rules and returns the view; the page polls it every 3 seconds.
 
 ## Run locally

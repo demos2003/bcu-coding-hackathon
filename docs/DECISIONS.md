@@ -26,3 +26,9 @@ Newest last. Each entry: decision, options considered, reason, who. Thresholds a
 ## 2026-12-10 Polling every 3 seconds
 - **Decision:** the page polls `/api/state` every 3 s instead of using websockets.
 - **Reason:** simplest option that updates by itself and works on Netlify. Data arrives every 5 s, so 3 s is enough.
+
+## 2026-12-10 Activity report export
+- **Decision:** staff download the activity reports from `/api/export?kind=events|alerts&format=csv|json`. The server builds a fuller history than the screen shows (24 hours of events, all stored alerts). CSV files start with a byte-order mark so Excel reads them correctly, and text that starts with `=`, `+`, `-` or `@` is prefixed with `'` so spreadsheets do not run it as a formula.
+- **Options:** export only the rows already on screen; PDF.
+- **Reason:** a report that stops at the 60 rows on screen would not help a manager review a shift. CSV opens in any spreadsheet. Tests: `tests/csv.test.ts`.
+- **Note:** this is the staff-facing activity report. It is separate from the Stage 2 replay report, which has its own required JSON format.
