@@ -43,3 +43,13 @@ export const MINUTE_MS = 60_000;
 export const HOUR_MS = 3_600_000;
 export const toMinutes = (ms: number): number => Math.round(ms / MINUTE_MS);
 export const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
+});
+/** "2026-12-10 16:12" in UK time, for reports that staff read. */
+export function londonDateTime(ms: number): string {
+  const p: Record<string, string> = {};
+  for (const part of dateTimeFormat.formatToParts(new Date(ms))) p[part.type] = part.value;
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}

@@ -9,4 +9,4 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   return NextResponse.redirect(new URL("/login", req.url));
 }
 
-export const config = { matcher: ["/", "/api/state", "/api/ack"] };
+export const config = { matcher: ["/", "/api/state", "/api/ack", "/api/export"] };

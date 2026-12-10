@@ -37,7 +37,7 @@ const EVENT_TEXT: Record<string, (room: string, who: string, state: string) => {
   pillbox: (_room, who, state) => ({ kind: "pillbox", text: `${who} ${state === "open" ? "opened" : "closed"} the pillbox` }),
 };
 
-function describeChange(change: StateChangeMessage): EventView | null {
+export function describeChange(change: StateChangeMessage): EventView | null {
   const room = roomOfDevice(change.deviceId);
   const kind = change.deviceId.split("-")[1];
   const who = RESIDENTS.find((r) => r.room === room)?.name.split(" ")[0] ?? `Room ${room}`;
