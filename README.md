@@ -14,19 +14,43 @@ Staff can download the event log and alert history as CSV or JSON from the Activ
 
 `/api/ingest` (open endpoint registered with the competition) stores every message in Supabase. `core/` holds the pure rules (`rules.ts`, `medication.ts`, `devices.ts`) and message validation (`messages.ts`). `/api/state` reads recent messages, runs the rules and returns the view; the page polls it every 3 seconds.
 
+## Credentials you need
+Nothing secret is stored in this repository. To run the app you need these values, kept in `.env.local` (local) or Netlify environment variables (deployed). `.env.example` lists them with empty values.
+
+| Variable | Required | What it is | Where to get it |
+|---|---|---|---|
+| `SUPABASE_URL` | Yes | Your Supabase project URL, like `https://<ref>.supabase.co` | Supabase dashboard, Project Settings, API |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Secret key used only on the server. It bypasses row-level security, so never put it in browser code or commit it | Project Settings, API Keys: the **Secret key** (`sb_secret_...`), or the `service_role` key on the Legacy tab |
+| `AUTH_SECRET` | No | Signs staff session cookies. Falls back to the service role key if empty | Any long random string |
+| `DEBUG_KEY` | No | Opens `/debug?key=...`, a raw view of stored messages | Any secret you choose |
+
+## Set up Supabase
+1. Create a project at https://supabase.com (the free plan is enough). Pick a region close to the care home, for example London.
+2. Open **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql). It creates `raw_events` (every device message), `acks` (staff "I'm on it"), `alerts` (alert history) and `staff` (sign-in accounts). Row-level security is on with no policies, so only the server key can read or write them.
+3. Copy the project URL and the **Secret key** from Project Settings (see the table above).
+4. Create the staff accounts. Passwords are stored as salted scrypt hashes, never as text. Make a hash, replacing `YourPassword`:
+   ```bash
+   node -e "const c=require('crypto');const s=c.randomBytes(16).toString('hex');console.log('scrypt\$'+s+'\$'+c.scryptSync(process.argv[1],s,64).toString('hex'))" "YourPassword"
+   ```
+   Then add the account in the SQL Editor (use the printed hash):
+   ```sql
+   insert into staff (email, display_name, password_hash)
+   values ('name@example.com', 'Name', 'scrypt$<salt>$<hash>');
+   ```
+5. Register `https://<your-site>/api/ingest` as the receiving address on the participant setup page. The competition server then posts device messages there, and they appear in `raw_events`.
+
 ## Run locally
 ```bash
 npm install
-cp .env.example .env.local   # fill in SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local   # fill in the values from the table above
+npm run dev                  # http://localhost:3000, then sign in with a staff account
 npm run typecheck && npm test
 ```
-Create the tables with `supabase/schema.sql`, then add staff accounts directly in the `staff` table (password hashes are `scrypt$<salt hex>$<hash hex>`, 64-byte key).
 
 ## Deploy (Netlify)
 1. Connect this repository to a Netlify site (build command `npm run build`; the Next.js runtime is detected automatically).
-2. Set the environment variables from `.env.example` in Netlify (mark the key as a secret).
-3. Deploy. Register `https://<your-site>/api/ingest` as the receiving address on the participant setup page.
+2. Set the variables from the table above in Netlify (mark `SUPABASE_SERVICE_ROLE_KEY` as a secret).
+3. Deploy, then register `https://<your-site>/api/ingest` as described in step 5 above.
 
 ## Key decisions
 - Rules are pure and take the time as an argument, so they are tested with a fixed clock: see `tests/rules.test.ts` and `tests/medication.test.ts`.
