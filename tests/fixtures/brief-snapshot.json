@@ -1,0 +1,21 @@
+{
+  "type": "state_snapshot",
+  "time": "2026-12-10T10:00:05Z",
+  "devices": [
+    { "deviceId": "wearable-01", "position": { "x": 100, "y": 150 } },
+    { "deviceId": "wearable-02", "position": { "x": 350, "y": 60 } },
+    { "deviceId": "wearable-03", "position": { "x": 480, "y": 245 } },
+    { "deviceId": "A-door", "state": "closed" },
+    { "deviceId": "A-pillbox", "state": "closed" },
+    { "deviceId": "A-kettle", "state": "idle" },
+    { "deviceId": "A-bed", "state": "unoccupied" },
+    { "deviceId": "B-door", "state": "closed" },
+    { "deviceId": "B-pillbox", "state": "closed" },
+    { "deviceId": "B-kettle", "state": "heating" },
+    { "deviceId": "B-bed", "state": "occupied" },
+    { "deviceId": "C-door", "state": "open" },
+    { "deviceId": "C-pillbox", "state": "open" },
+    { "deviceId": "C-kettle", "state": "idle" },
+    { "deviceId": "C-bed", "state": "unoccupied" }
+  ]
+}

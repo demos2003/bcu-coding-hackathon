@@ -1,4 +1,8 @@
-export const metadata = { title: "Care Home Monitor" };
+import "./globals.css";
+
+export const metadata = { title: "Care Home Monitor", description: "Live traffic-light monitoring for care staff" };
+export const viewport = { width: "device-width", initialScale: 1 };
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (<html lang="en"><body style={{ fontFamily: "system-ui", margin: 24 }}>{children}</body></html>);
+  return (<html lang="en"><body>{children}</body></html>);
 }
