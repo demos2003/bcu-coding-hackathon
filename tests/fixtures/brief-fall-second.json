@@ -1,0 +1,7 @@
+{
+  "type": "fall_detected",
+  "time": "2026-12-10T10:00:13Z",
+  "deviceId": "wearable-01",
+  "occurredAt": "2026-12-10T10:00:08Z",
+  "position": { "x": 115, "y": 150 }
+}
