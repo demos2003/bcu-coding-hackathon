@@ -63,6 +63,15 @@ npm run typecheck && npm test
 3. Deploy, then register `https://<your-site>/api/ingest` as described in step 5 above.
 
 ## Key decisions
-- Rules are pure and take the time as an argument, so they are tested with a fixed clock: see `tests/rules.test.ts` and `tests/medication.test.ts`.
+- **Rules are pure and take the time as an argument**, so they are tested with a fixed clock: [tests/rules.test.ts](tests/rules.test.ts), [tests/medication.test.ts](tests/medication.test.ts), commits `f972d4a` (rules) and `4063adf` (tests).
+- **Every device message is stored first, and status is worked out from the stored messages.** The payload shape was unknown when the endpoint went live, so nothing was lost while it was learned. See [docs/DECISIONS.md](docs/DECISIONS.md) and the chat [scaffold and register](agent-sessions/2026-12-10_1440_demos2003_claude-code_scaffold-and-register.md).
+- **Deploy with the Netlify CLI, not from GitHub pushes.** A repo-triggered build returned 404 on every route and cut off the feed for about an hour. The cause, the fix and the safe procedure are in [docs/SETUP.md](docs/SETUP.md) and the [build chat](agent-sessions/2026-12-10_1457_demos2003_claude-code_care-home-monitor-build.md).
 - Thresholds and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
-- Agent chats: [agent-sessions/](agent-sessions/).
+
+## Submission checklist
+- README with the public URL and the tools and models (this file)
+- Agent chats: [agent-sessions/](agent-sessions/) (three sessions, secrets removed; the prompts are also listed in [docs/PROMPTS.md](docs/PROMPTS.md))
+- Deployment instructions: [docs/SETUP.md](docs/SETUP.md)
+
+## Status
+Stage 1 (live monitoring website) is complete and deployed. Stage 2 (unattended monitoring and the replay reports) is **not built yet**, so `results-day-1.json` and `results-day-2.json` are not in this repository.
