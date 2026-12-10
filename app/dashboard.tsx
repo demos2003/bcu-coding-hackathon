@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AREAS, FLOOR, OBJECTS, OPENINGS, PILLBOX_POS, RESIDENTS } from "../core/config";
 import { clock } from "../core/time";
+import { DashboardSkeleton } from "./skeleton";
 import { TOUR_SEEN_KEY, startTour } from "./tour";
 import type { FullState, Level, Reason, ResidentView } from "../core/types";
 
@@ -21,6 +22,9 @@ export default function Dashboard({ user }: { user: string }) {
   const [modal, setModal] = useState<null | "tasks" | "help">(null);
   const [sound, setSound] = useState(false);
   const [fetchedAt, setFetchedAt] = useState(0);
+  const [pendingKeys, setPendingKeys] = useState<string[]>([]);
+  const [exporting, setExporting] = useState<string | null>(null);
+  const [exportError, setExportError] = useState("");
   const [tick, setTick] = useState(0);
   const seen = useRef<Set<string>>(new Set());
   const audio = useRef<AudioContext | null>(null);
@@ -69,15 +73,33 @@ export default function Dashboard({ user }: { user: string }) {
   }, [s]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function ack(key: string) {
-    await fetch("/api/ack", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
-    load();
+    setPendingKeys((keys) => [...keys, key]);
+    try {
+      const r = await fetch("/api/ack", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+      if (!r.ok) setErr("Could not save that. Please try again.");
+      await load();
+    } finally { setPendingKeys((keys) => keys.filter((k) => k !== key)); }
+  }
+  async function exportReport(kind: "events" | "alerts", format: "csv" | "json") {
+    const id = `${kind}-${format}`;
+    setExporting(id); setExportError("");
+    try {
+      const r = await fetch(`/api/export?kind=${kind}&format=${format}`);
+      if (!r.ok) throw new Error("The report could not be created. Please try again.");
+      const filename = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? `${kind}.${format}`;
+      const url = URL.createObjectURL(await r.blob());
+      const link = document.createElement("a");
+      link.href = url; link.download = filename; link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) { setExportError(error instanceof Error ? error.message : "Export failed"); }
+    finally { setExporting(null); }
   }
   function toggleSound() {
     if (!sound) { audio.current = audio.current ?? new AudioContext(); audio.current.resume(); }
     setSound(!sound);
   }
 
-  if (!s) return (<main style={{ padding: 24 }}>{err ? <p className="err">{err} — retrying…</p> : <p className="muted">Loading live data…</p>}</main>);
+  if (!s) return <DashboardSkeleton message={err ? `${err} — retrying…` : undefined} />;
 
   const selected = s.residents.find((r) => r.id === sel) ?? s.residents[0];
   const taskCount = s.residents.reduce((n, r) => n + r.tasks.length, 0);
@@ -102,7 +124,7 @@ export default function Dashboard({ user }: { user: string }) {
       {topRed && (
         <div className="banner red" role="alert">
           <span>🚨 {topRed.r.name}: {topRed.x.text}{reds.length > 1 && ` (+${reds.length - 1} more)`}</span>
-          {topRed.x.ackable && !topRed.x.acked && <button className="btn" onClick={() => ack(topRed.x.key)}>I&apos;m on it</button>}
+          {topRed.x.ackable && !topRed.x.acked && <AckButton ackKey={topRed.x.key} ack={ack} pending={pendingKeys} />}
         </div>
       )}
       {s.feed.stale && (
@@ -112,7 +134,7 @@ export default function Dashboard({ user }: { user: string }) {
       )}
       {err && !s.feed.stale && <div className="banner amber">⚠ Connection problem: {err}. Retrying…</div>}
 
-      <div className="grid">
+      <div className={`grid ${err ? "refreshing" : ""}`}>
         <section className="side">
           <div className="card" id="tour-priority">
             <h2>Priority list <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>most urgent first</span></h2>
@@ -128,7 +150,7 @@ export default function Dashboard({ user }: { user: string }) {
               ))}
             </ul>
           </div>
-          <Detail r={selected} ack={ack} />
+          <Detail r={selected} ack={ack} pending={pendingKeys} />
         </section>
 
         <section className="main">
@@ -165,6 +187,15 @@ export default function Dashboard({ user }: { user: string }) {
                 <button className={`tab ${tab === "alerts" ? "on" : ""}`} onClick={() => setTab("alerts")}>Alert history</button>
               </span>
             </h2>
+            <div className="exports">
+              <span className="muted">Download report:</span>
+              {(["csv", "json"] as const).map((format) => (
+                <button key={format} className="btn sm" disabled={exporting !== null} onClick={() => exportReport(tab, format)}>
+                  {exporting === `${tab}-${format}` ? <><span className="spinner" aria-hidden /> Preparing…</> : format.toUpperCase()}
+                </button>
+              ))}
+              {exportError && <span role="alert" className="err">{exportError}</span>}
+            </div>
             {tab === "events" ? (
               <ul className="log">
                 {s.events.length === 0 && <li className="muted">No events yet.</li>}
@@ -201,18 +232,27 @@ export default function Dashboard({ user }: { user: string }) {
   );
 }
 
-function Detail({ r, ack }: { r: ResidentView; ack: (k: string) => void }) {
+function AckButton({ ackKey, ack, pending, small }: { ackKey: string; ack: (k: string) => void; pending: string[]; small?: boolean }) {
+  const busy = pending.includes(ackKey);
+  return (
+    <button className={`btn ${small ? "sm" : ""}`} disabled={busy} onClick={() => ack(ackKey)}>
+      {busy ? <><span className="spinner" aria-hidden /> Saving…</> : "I'm on it"}
+    </button>
+  );
+}
+
+function Detail({ r, ack, pending }: { r: ResidentView; ack: (k: string) => void; pending: string[] }) {
   const doseText: Record<string, string> = { upcoming: "Upcoming", due: "Due now", on_time: "Taken on time", late: "Taken late", overdue: "Overdue", missed: "Missed", no_data: "No data" };
   return (
     <div className="card" id="tour-detail">
-      <h2><span><i className={`dot ${r.status}`} style={{ display: "inline-block", verticalAlign: "middle", marginRight: 8 }} />{r.name}</span><span className={`lvl ${r.status}`}>{WORD[r.status]}</span></h2>
+      <h2><span className="inline-title"><i className={`dot ${r.status}`} aria-hidden />{r.name}</span><span className={`lvl ${r.status}`}>{WORD[r.status]}</span></h2>
       <p className="muted" style={{ margin: "0 0 6px" }}>Room {r.room} · now {r.areaText}</p>
       {r.reasons.length === 0 && <p>✅ {r.summary}</p>}
       {r.reasons.map((x: Reason) => (
         <div className="reason" key={x.key}>
-          <i className={`dot ${x.level}`} style={{ width: 12, height: 12, marginTop: 4 }} aria-hidden />
+          <i className={`dot ${x.level}`} aria-hidden />
           <span>{x.text}{x.acked && <small className="muted"> · {x.acked.by} is on it</small>}</span>
-          {x.ackable && !x.acked && <button className="btn sm" onClick={() => ack(x.key)}>I&apos;m on it</button>}
+          {x.ackable && !x.acked && <AckButton ackKey={x.key} ack={ack} pending={pending} small />}
         </div>
       ))}
       <h3 style={{ margin: "12px 0 4px" }}>Medication today</h3>
@@ -239,7 +279,7 @@ function FloorMap({ s, selId, onSel }: { s: FullState; selId: string; onSel: (id
     <svg className="map" viewBox="-8 -8 640 346" role="img" aria-label="Floor plan with resident positions">
       {AREAS.map((a) => (
         <g key={a.id}>
-          <rect x={a.x} y={a.y} width={a.w} height={a.h} fill={fill[a.id]} stroke="#2b3a52" strokeWidth={2} />
+          <rect x={a.x} y={a.y} width={a.w} height={a.h} fill={fill[a.id]} stroke="#8294ad" strokeWidth={1.5} />
           <text x={a.x + 6} y={a.y + 14}>{a.label}</text>
         </g>
       ))}
@@ -287,8 +327,8 @@ function FloorMap({ s, selId, onSel }: { s: FullState; selId: string; onSel: (id
           style={{ cursor: "pointer" }}>
           {r.status === "red" && <circle className="ring" cx={clampX(r.position.x)} cy={clampY(r.position.y)} r={12} fill={COLOR.red} />}
           <circle className="body" cx={clampX(r.position.x)} cy={clampY(r.position.y)} r={11} fill={COLOR[r.status]} stroke="#fff" strokeWidth={2} />
-          <text x={clampX(r.position.x)} y={clampY(r.position.y) + 3.5} textAnchor="middle">{r.name[0]}{r.name.split(" ")[1][0]}</text>
-          <text x={clampX(r.position.x)} y={clampY(r.position.y) + 24} textAnchor="middle" style={{ fill: "#1b2430", fontWeight: 600, fontSize: 10 }}>{r.name.split(" ")[0]}</text>
+          <text className="initials" x={clampX(r.position.x)} y={clampY(r.position.y) + 3.5} textAnchor="middle">{r.name[0]}{r.name.split(" ")[1][0]}</text>
+          <text x={clampX(r.position.x)} y={clampY(r.position.y) + 24} textAnchor="middle" style={{ fill: "#16202e", fontSize: 10.5 }}>{r.name.split(" ")[0]}</text>
         </g>
       ))}
     </svg>
@@ -303,7 +343,7 @@ function Tasks({ s, close, onSel }: { s: FullState; close: () => void; onSel: (i
       {!any && <p>✅ Nothing needs doing right now.</p>}
       {s.residents.filter((r) => r.tasks.length).map((r) => (
         <div key={r.id} style={{ marginTop: 10 }}>
-          <h3><i className={`dot ${r.status}`} style={{ display: "inline-block", verticalAlign: "middle", width: 12, height: 12, marginRight: 6 }} />{r.name}</h3>
+          <h3 className="inline-title"><i className={`dot ${r.status}`} aria-hidden />{r.name}</h3>
           <ol>{r.tasks.map((t, i) => <li key={i}>{t}</li>)}</ol>
           <button className="btn sm" onClick={() => onSel(r.id)}>Open resident</button>
         </div>
