@@ -3,6 +3,7 @@
 A live monitoring website for a small care home. It reads the device feed and shows each resident as **green, amber or red** with a reason in plain words, a live floor map, room devices, medication tracking, alerts with "I'm on it" acknowledgement, and a history.
 
 - **Website:** https://care-home-monitor-13960.netlify.app (sign in with a staff account)
+- **Full setup, run and deploy instructions:** [docs/SETUP.md](docs/SETUP.md)
 - **Brief:** [docs/STAGE-1-BRIEF.md](docs/STAGE-1-BRIEF.md) · **Team standards:** [CLAUDE.md](CLAUDE.md) · **Decisions:** [docs/DECISIONS.md](docs/DECISIONS.md)
 
 ## Tools and models
