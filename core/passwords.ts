@@ -1,7 +1,13 @@
 // Password hashes are "scrypt$<salt hex>$<hash hex>". Node runtime only (not Edge).
-import { scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 const KEY_LENGTH = 64;
+const SALT_BYTES = 16;
+
+export function hashPassword(password: string): string {
+  const salt = randomBytes(SALT_BYTES).toString("hex");
+  return `scrypt$${salt}$${scryptSync(password, salt, KEY_LENGTH).toString("hex")}`;
+}
 
 export function verifyPassword(password: string, stored: string): boolean {
   const [scheme, salt, hash] = stored.split("$");
