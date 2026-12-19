@@ -118,6 +118,7 @@ export default function Dashboard({ user }: { user: string }) {
         <span className="who">Signed in: <b>{user}</b></span>
         <button id="tour-tasks" className="btn" onClick={() => setModal("tasks")}>Check tasks {taskCount > 0 && <span className="badge">{taskCount}</span>}</button>
         <button id="tour-sound" className="btn" onClick={toggleSound} aria-pressed={sound}>{sound ? "🔔 Sound on" : "🔕 Sound off"}</button>
+        <a className="btn" href="/replay">Replay and report</a>
         <form method="post" action="/api/logout"><button className="btn">Sign out</button></form>
       </header>
 
