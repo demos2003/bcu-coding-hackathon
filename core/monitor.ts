@@ -188,3 +188,11 @@ export function step(state: MonitorState, message: FeedMessage): StepResult {
   const result = evaluateAt(absorbed, absorbed.now ?? message.time);
   return { state: result.state, records: [...quiet.records, ...result.records] };
 }
+
+/** Moves the simulated clock forward with no new message, e.g. when the feed has gone quiet. */
+export function advance(state: MonitorState, now: number): StepResult {
+  if (state.now === null || now <= state.now) return { state, records: [] };
+  const quiet = quietChecks(state, now);
+  const result = evaluateAt(quiet.state, now);
+  return { state: result.state, records: [...quiet.records, ...result.records] };
+}

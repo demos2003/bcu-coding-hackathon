@@ -1,5 +1,6 @@
 import { db } from "../../../lib";
 import { parseFeedMessage } from "../../../core/messages";
+import { processLiveMessage } from "../../../core/live";
 
 export const dynamic = "force-dynamic";
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AREAS, FLOOR, OBJECTS, OPENINGS, PILLBOX_POS, RESIDENTS } from "../core/config";
 import { clock } from "../core/time";
 import { DashboardSkeleton } from "./skeleton";
+import StaffMessages from "./staff-messages";
 import { TOUR_SEEN_KEY, startTour } from "./tour";
 import type { FullState, Level, Reason, ResidentView } from "../core/types";
 
@@ -181,6 +182,7 @@ export default function Dashboard({ user }: { user: string }) {
               })}
             </div>
           </div>
+          <StaffMessages />
           <div className="card" id="tour-activity">
             <h2>Activity monitor
               <span className="tabs">

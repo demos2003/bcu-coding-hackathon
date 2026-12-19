@@ -73,5 +73,10 @@ npm run typecheck && npm test
 - Agent chats: [agent-sessions/](agent-sessions/) (three sessions, secrets removed; the prompts are also listed in [docs/PROMPTS.md](docs/PROMPTS.md))
 - Deployment instructions: [docs/SETUP.md](docs/SETUP.md)
 
+## Stage 2: unattended monitoring and replay reports
+- **Unattended monitoring.** `/api/ingest` runs every device message through `core/monitor.ts` and stores the colour changes and staff actions it generates in `staff_messages`, so they build up with nobody viewing the site. A scheduled function (`netlify/functions/watchdog.ts`, every minute) keeps the clock moving when the feed goes quiet. The dashboard shows them under "Messages for staff".
+- **Replay and report.** Open `/replay`, choose Day 1 or Day 2, upload the organizers' file and download `results-day-N.json`. It runs in the browser with fresh state, using the same engine and a simulated clock, so it does not need the live feed or the database.
+- Decisions and the colour/action mapping: [docs/DECISIONS.md](docs/DECISIONS.md). Tests: [tests/monitor.test.ts](tests/monitor.test.ts).
+
 ## Status
-Stage 1 (live monitoring website) is complete and deployed. Stage 2 (unattended monitoring and the replay reports) is **not built yet**, so `results-day-1.json` and `results-day-2.json` are not in this repository.
+Stage 1 is complete and deployed. Stage 2 is built; `results-day-1.json` and `results-day-2.json` are added once the organizers' day files are replayed.

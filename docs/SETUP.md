@@ -23,13 +23,14 @@ npm install
 ## 2. Create the Supabase project
 1. In the Supabase dashboard choose **New project**. Pick a name and a region close to the care home (for example London). Save the database password it asks for somewhere safe. The app does not use it.
 2. Wait until the project status is healthy.
-3. Open **SQL Editor**, paste the whole of [`supabase/schema.sql`](../supabase/schema.sql) and run it. This creates four tables:
+3. Open **SQL Editor**, paste the whole of [`supabase/schema.sql`](../supabase/schema.sql) and run it. This creates six tables:
    | Table | Holds |
    |---|---|
    | `raw_events` | every device message the competition server sends |
    | `staff` | sign-in accounts (password hashes only) |
    | `acks` | who pressed "I'm on it" on which alert |
    | `alerts` | history of every amber and red alert |
+   The same file also creates `monitor_state` (the monitoring engine's memory between messages) and `staff_messages` (every colour change and staff action it generates).
    Row-level security is on for all of them with no policies, so only the server key can read or write.
 4. Collect two values from **Project Settings**:
    - **Project URL**: Settings, API. It looks like `https://<project-ref>.supabase.co`.
