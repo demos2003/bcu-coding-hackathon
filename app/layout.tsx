@@ -4,5 +4,6 @@ export const metadata = { title: "Care Home Monitor", description: "Live traffic
 export const viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (<html lang="en"><body>{children}</body></html>);
+  // Browser extensions (e.g. Grammarly) add attributes to <body> before React loads; this silences only that element.
+  return (<html lang="en"><body suppressHydrationWarning>{children}</body></html>);
 }
