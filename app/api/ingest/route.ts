@@ -24,7 +24,8 @@ async function handle(req: Request): Promise<Response> {
   const text = await req.text().catch(() => "");
   const body = parseJson(text);
   const isHeartbeat = typeof body === "object" && body !== null && (body as { type?: unknown }).type === "heartbeat"; // only reads `type`
-  if (req.method === "POST" && !isHeartbeat && parseFeedMessage(body) === null)
+  const message = req.method === "POST" && !isHeartbeat ? parseFeedMessage(body) : null;
+  if (req.method === "POST" && !isHeartbeat && message === null)
     console.warn("[ingest] message did not match the device schema; stored for review");
 
   const url = new URL(req.url);
@@ -33,6 +34,8 @@ async function handle(req: Request): Promise<Response> {
     body, body_text: body === null ? text : null,
   });
   if (error) console.error("[ingest] could not store request:", error.message);
+  // Unattended monitoring: a failure here must never make the feed think we are down, so it is logged only.
+  if (message) await processLiveMessage(message).catch((e: unknown) => console.error("[ingest] monitoring failed:", e instanceof Error ? e.message : e));
   return Response.json({ ok: true });
 }
 
