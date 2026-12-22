@@ -90,6 +90,7 @@ export const RULES = {
   lateTakenShowMin: 60,       // keep "taken late" amber for this long
   unexpectedPillShowMin: 30,  // keep "unexpected pillbox" amber for this long
   nightGraceMin: 30,          // night starts this long after usual bedtime
+  earlyRiseGraceMin: 30,      // night ends this long before the usual get-up time: waking a little early is normal
   nightOutOfBedAmber: 2,
   nightOutOfBedRed: 30,
   kettleLongMin: 20,
@@ -97,6 +98,7 @@ export const RULES = {
   dayInBedAfterGetUpMin: 60,  // "daytime" runs from 1 h after getting up ...
   dayInBedBeforeBedMin: 60,   // ... until 1 h before usual bedtime
   fallReviewHours: 24,        // unacknowledged falls older than this are not raised again
+  unattendedRedMin: 30,       // with nobody to acknowledge, a fall or missed dose stays red this long, then stops being raised
   alertBucketMin: 30,         // position-based alerts have no natural start time, so group by 30 min
   exitZone: { x: 560, y1: 130, y2: 190 }, // near the outside door
 };

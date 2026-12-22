@@ -44,3 +44,12 @@ Newest last. Each entry: decision, options considered, reason, who. Thresholds a
 - **No acknowledgements in replay.** Nobody is there to press "I'm on it", so a fall stays red for the review period (24 h) and a missed dose stays red until the next UK day. This matches the live rule.
 - **Known quirk:** minutes are rounded in `core/time.ts`, so a "20 minutes" threshold triggers 30 s early. Left as it is; tests record it.
 - **By:** team (Claude Code session). Tests: `tests/monitor.test.ts`.
+
+## 2026-12-22 Tuning the engine on the organizers' day files
+- **What we found:** each day file has 172,800 snapshots, one every 0.5 s (the brief said about 5 s), plus 140 to 150 state changes and 2 to 4 falls. Each is about 125 MB, so they are not committed (GitHub rejects files over 100 MB); only the two small reports are.
+- **Speed:** the first full run took 214 s per day. UK-time conversion was recomputed many times for the same instant, so `londonParts` now remembers recent answers. A day takes about 30 s and parses in about 330 MB, which a browser tab handles.
+- **Red alerts fade in unattended runs.** With no one to press "I'm on it", a fall or a missed dose stayed red until midnight and hid everything else about that resident. In the unattended engine they now stop being raised 30 minutes after they started (`RULES.unattendedRedMin`). The dashboard still keeps them red until acknowledged. All falls in the test data are followed by normal walking within seconds, so a day-long red was clearly wrong.
+- **Night timer counts from when night began.** Alice was "out of bed for 14 hours" at 22:00 because the timer started at 07:30. It now starts at the later of the bed change and the start of night.
+- **Night ends 30 minutes before the usual get-up time** (`RULES.earlyRiseGraceMin`). Priya getting up at 06:43 instead of 06:45 raised a false alarm.
+- **Tests:** `tests/unattended.test.ts`. Both real days produce reports that pass the Stage 2 format check.
+- **By:** team (Claude Code session).

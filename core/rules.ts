@@ -16,6 +16,7 @@ export interface RulesInput {
   falls: FallMessage[];                     // the feed sends each report twice; de-duplicated here
   pillboxOpenTimes: { deviceId: string; time: number }[];
   acks: Record<string, Acknowledgement>;
+  redExpiryMin?: number;                    // unattended runs: stop raising a fall or missed dose this long after it started
 }
 
 const LEVEL_RANK: Record<Level, number> = { green: 0, amber: 1, red: 2 };
@@ -41,7 +42,7 @@ export function inDailyWindow(minute: number, start: number, end: number): boole
 
 export function isNightFor(resident: Resident, localMinutes: number): boolean {
   const nightStart = (resident.bed + RULES.nightGraceMin) % (24 * 60);
-  return inDailyWindow(localMinutes, nightStart, resident.getUp);
+  return inDailyWindow(localMinutes, nightStart, resident.getUp - RULES.earlyRiseGraceMin);
 }
 
 export function dedupeFalls(falls: FallMessage[], acks: Record<string, Acknowledgement>): FallView[] {
@@ -58,9 +59,10 @@ export function dedupeFalls(falls: FallMessage[], acks: Record<string, Acknowled
   return [...unique.values()].sort((a, b) => b.occurredAt - a.occurredAt);
 }
 
-function fallReasons({ resident, now }: ResidentContext, falls: FallView[]): Reason[] {
+function fallReasons({ resident, now }: ResidentContext, falls: FallView[], redExpiryMin?: number): Reason[] {
+  const reviewMin = Math.min(RULES.fallReviewHours * 60, redExpiryMin ?? Infinity);
   return falls
-    .filter((f) => f.residentId === resident.id && !f.acked && now - f.occurredAt < RULES.fallReviewHours * 60 * MINUTE_MS)
+    .filter((f) => f.residentId === resident.id && !f.acked && now - f.occurredAt < reviewMin * MINUTE_MS)
     .map((f) => ({
       key: f.key, level: "red", sticky: true, ackable: true,
       text: `Possible fall in ${f.areaText} at ${clock(f.occurredAt)}`,
@@ -102,10 +104,18 @@ function kettleReasons({ resident, now, area, room }: ResidentContext): Reason[]
   return [];
 }
 
-function nightReasons({ resident, now, area, room }: ResidentContext): Reason[] {
+/** When tonight started: the usual bedtime plus the grace period, at minute precision (UK time). */
+function nightStartedAt(resident: Resident, now: number, localMinutes: number): number {
+  const nightStart = (resident.bed + RULES.nightGraceMin) % (24 * 60);
+  const minutesIntoNight = (localMinutes - nightStart + 24 * 60) % (24 * 60);
+  return now - minutesIntoNight * MINUTE_MS;
+}
+
+function nightReasons({ resident, now, area, room, localMinutes }: ResidentContext): Reason[] {
   const reasons: Reason[] = [];
   const bedSince = room.bed.since ?? now;
-  const minutesOut = toMinutes(now - bedSince);
+  // Up all day and still up at bedtime is not "out of bed all night": count from when night began.
+  const minutesOut = toMinutes(now - Math.max(bedSince, nightStartedAt(resident, now, localMinutes)));
   if (room.bed.state === "unoccupied" && minutesOut >= RULES.nightOutOfBedAmber) {
     const where = area ? `, now ${areaName(area)}` : "";
     const isRed = minutesOut >= RULES.nightOutOfBedRed;
@@ -178,13 +188,13 @@ export function evaluate(input: RulesInput): State {
       room: roomView(devices, resident.room), isNight: isNightFor(resident, localMinutes),
     };
     const medication = evaluateMedication(resident, {
-      now, coverageStart: input.coverageStart, acks,
+      now, coverageStart: input.coverageStart, acks, redExpiryMin: input.redExpiryMin,
       pillboxOpenTimes: input.pillboxOpenTimes
         .filter((o) => o.deviceId === `${resident.room}-pillbox` && o.time >= midnight)
         .map((o) => o.time).sort((a, b) => a - b),
     });
     const reasons: Reason[] = [
-      ...fallReasons(ctx, falls), ...locationReasons(ctx), ...kettleReasons(ctx),
+      ...fallReasons(ctx, falls, input.redExpiryMin), ...locationReasons(ctx), ...kettleReasons(ctx),
       ...(ctx.isNight ? nightReasons(ctx) : daytimeBedReasons(ctx)),
       ...medication.reasons, ...(stale ? [staleReason(resident, ageMs)] : []),
     ].map((r) => ({ ...r, acked: acks[r.key] ?? null }))

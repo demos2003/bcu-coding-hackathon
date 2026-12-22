@@ -7,10 +7,20 @@ const fmt = new Intl.DateTimeFormat("en-GB", {
 
 interface LondonParts { y: number; m: number; d: number; h: number; mi: number; s: number }
 
+// Formatting a date in a time zone is slow, and one evaluation asks about the same instant many times,
+// so recent answers are remembered. The cache is cleared when it grows, so memory stays small.
+const PARTS_CACHE_LIMIT = 4096;
+const partsCache = new Map<number, LondonParts>();
+
 export function londonParts(ms: number): LondonParts {
+  const cached = partsCache.get(ms);
+  if (cached) return cached;
   const p: Record<string, string> = {};
   for (const x of fmt.formatToParts(new Date(ms))) p[x.type] = x.value;
-  return { y: +p.year, m: +p.month, d: +p.day, h: +p.hour % 24, mi: +p.minute, s: +p.second };
+  const parts = { y: +p.year, m: +p.month, d: +p.day, h: +p.hour % 24, mi: +p.minute, s: +p.second };
+  if (partsCache.size >= PARTS_CACHE_LIMIT) partsCache.clear();
+  partsCache.set(ms, parts);
+  return parts;
 }
 
 /** UTC instant for a UK wall-clock time. */

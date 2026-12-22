@@ -161,6 +161,7 @@ function evaluateAt(state: MonitorState, now: number): StepResult {
   const view = evaluate({
     now, snapshot: kept.snapshot, coverageStart: kept.coverageStart, windowStart: kept.coverageStart ?? now,
     changes: kept.changes, falls: kept.falls, pillboxOpenTimes: kept.pillboxOpenTimes, acks: {},
+    redExpiryMin: RULES.unattendedRedMin, // nobody can acknowledge in an unattended run, so red alerts fade instead of staying all day
   });
   const time = toUtc(now);
   const colour = colourChanges(kept, view, time);

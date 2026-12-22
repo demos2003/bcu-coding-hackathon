@@ -8,6 +8,7 @@ export interface MedicationContext {
   coverageStart: number | null;           // when we first received device data
   pillboxOpenTimes: number[];             // today's open events for this resident's room, ascending
   acks: Record<string, Acknowledgement>;
+  redExpiryMin?: number;                  // unattended runs: stop raising a missed dose this long after it became "missed"
 }
 export interface MedicationResult { doses: DoseView[]; reasons: Reason[] }
 
@@ -61,9 +62,10 @@ function classifyDose(resident: Resident, time: string, takenAt: number | null, 
         task: `Remind ${resident.name} to take their ${label.toLowerCase()} medication.` },
     };
   }
+  const expired = ctx.redExpiryMin !== undefined && ctx.now > scheduled + (RULES.medMaxLate + ctx.redExpiryMin) * MINUTE_MS;
   return {
     dose: { ...base, status: "missed", minutes: minutesLate },
-    reason: ctx.acks[key] ? undefined : { key, level: "red", sticky: true, ackable: true,
+    reason: ctx.acks[key] || expired ? undefined : { key, level: "red", sticky: true, ackable: true,
       text: `${label} medication missed (due ${time})`,
       task: `Check ${resident.name}: ${label.toLowerCase()} medication was not taken (due ${time}).` },
   };
