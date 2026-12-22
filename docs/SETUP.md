@@ -23,13 +23,14 @@ npm install
 ## 2. Create the Supabase project
 1. In the Supabase dashboard choose **New project**. Pick a name and a region close to the care home (for example London). Save the database password it asks for somewhere safe. The app does not use it.
 2. Wait until the project status is healthy.
-3. Open **SQL Editor**, paste the whole of [`supabase/schema.sql`](../supabase/schema.sql) and run it. This creates four tables:
+3. Open **SQL Editor**, paste the whole of [`supabase/schema.sql`](../supabase/schema.sql) and run it. This creates six tables:
    | Table | Holds |
    |---|---|
    | `raw_events` | every device message the competition server sends |
    | `staff` | sign-in accounts (password hashes only) |
    | `acks` | who pressed "I'm on it" on which alert |
    | `alerts` | history of every amber and red alert |
+   The same file also creates `monitor_state` (the monitoring engine's memory between messages) and `staff_messages` (every colour change and staff action it generates).
    Row-level security is on for all of them with no policies, so only the server key can read or write.
 4. Collect two values from **Project Settings**:
    - **Project URL**: Settings, API. It looks like `https://<project-ref>.supabase.co`.
@@ -171,5 +172,8 @@ Messages normally arrive every few seconds. If `silent_for` is more than a minut
 - Merge through pull requests with a teammate's review. Never force-push or rewrite pushed history.
 - Save agent chats to `agent-sessions/` with secrets removed. Record non-obvious choices in `docs/DECISIONS.md`.
 
-## 12. Not built yet
-Stage 2 (unattended monitoring and the replay report) is planned but not built. See the Stage 2 brief the team received.
+## 12. Stage 2: unattended monitoring and replay reports
+- **Tables:** `supabase/schema.sql` also creates `monitor_state` and `staff_messages`. Run the whole file in the SQL Editor (it is safe to run again).
+- **Unattended monitoring needs nothing extra.** `/api/ingest` runs the engine on each message. The once-a-minute watchdog is `netlify/functions/watchdog.ts`; `netlify deploy --prod --build` publishes it with the site. Scheduled functions only run on the published production deploy.
+- **Replay and reports.** Open `/replay` (no sign-in, runs entirely in the browser), choose Day 1 or Day 2, drop the organizers' file and download `results-day-N.json`. A full day (about 173,000 messages) takes about a minute and uses roughly half a gigabyte of memory.
+- **Tests:** `npm test` (92 tests). The engine is in `core/monitor.ts`, the replay driver in `core/replay.ts`, the report format check in `core/report.ts`.

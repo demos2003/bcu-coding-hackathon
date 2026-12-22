@@ -4,7 +4,7 @@ A live monitoring website for a small care home. It reads the device feed and sh
 
 - **Website:** https://care-home-monitor-13960.netlify.app (sign in with a staff account)
 - **Full setup, run and deploy instructions:** [docs/SETUP.md](docs/SETUP.md)
-- **Brief:** [docs/STAGE-1-BRIEF.md](docs/STAGE-1-BRIEF.md) · **Team standards:** [CLAUDE.md](CLAUDE.md) · **Decisions:** [docs/DECISIONS.md](docs/DECISIONS.md)
+- **Briefs:** [Stage 1](docs/STAGE-1-BRIEF.md), [Stage 2](docs/STAGE-2-BRIEF.md) · **Team standards:** [CLAUDE.md](CLAUDE.md) · **Decisions:** [docs/DECISIONS.md](docs/DECISIONS.md)
 
 ## Tools and models
 - Claude Code (Anthropic CLI) with model **claude-sonnet-5-5** (Sonnet 5.5)
@@ -70,8 +70,19 @@ npm run typecheck && npm test
 
 ## Submission checklist
 - README with the public URL and the tools and models (this file)
-- Agent chats: [agent-sessions/](agent-sessions/) (three sessions, secrets removed; the prompts are also listed in [docs/PROMPTS.md](docs/PROMPTS.md))
+- Agent chats: [agent-sessions/](agent-sessions/) (four sessions, secrets removed; index in [agent-sessions/README.md](agent-sessions/README.md); Stage 1 prompts are also listed in [docs/PROMPTS.md](docs/PROMPTS.md))
+- Stage 2 reports: [results-day-1.json](results-day-1.json) and [results-day-2.json](results-day-2.json)
 - Deployment instructions: [docs/SETUP.md](docs/SETUP.md)
 
+## Stage 2: unattended monitoring and replay reports
+- **Unattended monitoring.** `/api/ingest` runs every device message through `core/monitor.ts` and stores the colour changes and staff actions it generates in `staff_messages`, so they build up with nobody viewing the site. A scheduled function (`netlify/functions/watchdog.ts`, every minute) keeps the clock moving when the feed goes quiet. The dashboard shows them under "Messages for staff".
+- **Replay and report.** Open `/replay`, choose Day 1 or Day 2, upload the organizers' file and download `results-day-N.json`. It runs in the browser with fresh state, using the same engine and a simulated clock, so it does not need the live feed or the database.
+- **Reports.** [results-day-1.json](results-day-1.json) (24 records) and [results-day-2.json](results-day-2.json) (30 records) were made by uploading the organizers' two day files to the deployed `/replay` page. The day files are about 125 MB each, so they are not in the repository.
+- **Key Stage 2 decisions:**
+  - One pure engine for live and replay, run message by message on a simulated clock: commit `4c688ac`, [tests/monitor.test.ts](tests/monitor.test.ts), [DECISIONS.md](docs/DECISIONS.md).
+  - Tuned on the real day files (30 s per day instead of 214 s; red alerts fade after 30 minutes when nobody can acknowledge; night timer starts when night begins): commit `cbfb28e`, [tests/unattended.test.ts](tests/unattended.test.ts).
+  - Chat for this work: [agent-sessions/2026-12-10_1440_demos2003_claude-code_stage2-monitoring-and-submission.md](agent-sessions/2026-12-10_1440_demos2003_claude-code_stage2-monitoring-and-submission.md).
+- **Models for Stage 2:** Claude Code with **claude-sonnet-5-5** (shown by the tool); no subagents.
+
 ## Status
-Stage 1 (live monitoring website) is complete and deployed. Stage 2 (unattended monitoring and the replay reports) is **not built yet**, so `results-day-1.json` and `results-day-2.json` are not in this repository.
+Stage 1 and Stage 2 are complete and deployed. Both reports are in the repository root.
