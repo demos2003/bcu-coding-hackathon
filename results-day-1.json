@@ -1,0 +1,149 @@
+[
+  {
+    "time": "2026-12-10T00:00:00Z",
+    "type": "alert",
+    "targetId": "resident-01",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T00:00:00Z",
+    "type": "alert",
+    "targetId": "resident-02",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T00:00:00Z",
+    "type": "alert",
+    "targetId": "resident-03",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T09:15:00Z",
+    "type": "alert",
+    "targetId": "resident-02",
+    "color": "amber"
+  },
+  {
+    "time": "2026-12-10T09:15:00Z",
+    "type": "action",
+    "action": "remind_resident_to_take_medication",
+    "targetId": "resident-02"
+  },
+  {
+    "time": "2026-12-10T10:25:00Z",
+    "type": "alert",
+    "targetId": "resident-02",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T16:10:00Z",
+    "type": "alert",
+    "targetId": "resident-01",
+    "color": "red"
+  },
+  {
+    "time": "2026-12-10T16:10:00Z",
+    "type": "alert",
+    "targetId": "corridor",
+    "color": "red"
+  },
+  {
+    "time": "2026-12-10T16:10:00Z",
+    "type": "action",
+    "action": "check_on_resident",
+    "targetId": "resident-01",
+    "locationId": "corridor"
+  },
+  {
+    "time": "2026-12-10T16:40:00Z",
+    "type": "alert",
+    "targetId": "resident-01",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T16:40:00Z",
+    "type": "alert",
+    "targetId": "corridor",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T17:40:00Z",
+    "type": "alert",
+    "targetId": "resident-02",
+    "color": "red"
+  },
+  {
+    "time": "2026-12-10T17:40:00Z",
+    "type": "alert",
+    "targetId": "corridor",
+    "color": "red"
+  },
+  {
+    "time": "2026-12-10T17:40:00Z",
+    "type": "action",
+    "action": "check_on_resident",
+    "targetId": "resident-02",
+    "locationId": "corridor"
+  },
+  {
+    "time": "2026-12-10T18:10:00Z",
+    "type": "alert",
+    "targetId": "resident-02",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T18:10:00Z",
+    "type": "alert",
+    "targetId": "corridor",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T20:15:00Z",
+    "type": "alert",
+    "targetId": "resident-03",
+    "color": "amber"
+  },
+  {
+    "time": "2026-12-10T20:15:00Z",
+    "type": "action",
+    "action": "remind_resident_to_take_medication",
+    "targetId": "resident-03"
+  },
+  {
+    "time": "2026-12-10T21:30:00Z",
+    "type": "alert",
+    "targetId": "resident-03",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T22:02:00Z",
+    "type": "alert",
+    "targetId": "resident-01",
+    "color": "amber"
+  },
+  {
+    "time": "2026-12-10T22:02:00Z",
+    "type": "alert",
+    "targetId": "A",
+    "color": "amber"
+  },
+  {
+    "time": "2026-12-10T22:02:00Z",
+    "type": "action",
+    "action": "check_on_resident",
+    "targetId": "resident-01",
+    "locationId": "A"
+  },
+  {
+    "time": "2026-12-10T22:10:00Z",
+    "type": "alert",
+    "targetId": "resident-01",
+    "color": "green"
+  },
+  {
+    "time": "2026-12-10T22:10:00Z",
+    "type": "alert",
+    "targetId": "A",
+    "color": "green"
+  }
+]
